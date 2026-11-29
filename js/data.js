@@ -22,18 +22,18 @@
     ways: [
       {
         num: "01",
-        title: "CI/CD & Cloud Infrastructure",
+        title: "CI/CD & Cloud",
         description:
-          "Automated Jenkins and GitHub Actions pipelines with webhooks, Docker & Compose containerization, Nginx reverse proxy & load balancing, and AWS / Microsoft Azure cloud provisioning.",
-        cta: "Explore deployments",
+          "Jenkins & GitHub Actions pipelines with webhooks, Docker & Compose, Nginx load balancing, and AWS / Azure cloud setup.",
+        cta: "View projects",
         href: "#work"
       },
       {
         num: "02",
-        title: "Security-Integrated DevSecOps",
+        title: "DevSecOps",
         description:
-          "Hands-on pipeline security gates combining SonarQube quality gates & SAST, Trivy container vulnerability scanning, and Gitleaks secret detection before artifact publishing.",
-        cta: "Inspect DevSecOps lab",
+          "Automated pipeline security checks with SonarQube SAST, Trivy container scanning, and Gitleaks secret detection.",
+        cta: "Open lab",
         href: "#lab"
       }
     ],

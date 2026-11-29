@@ -207,6 +207,7 @@ test("DOM runtime initialization and interactions run without exceptions", () =>
   const bodyEl = createMockEl("body");
   const mockStorage = new Map();
 
+  const scheduledTimers = [];
   const sandbox = {
     console,
     Math,
@@ -224,7 +225,8 @@ test("DOM runtime initialization and interactions run without exceptions", () =>
     parseInt,
     parseFloat,
     setTimeout: (fn) => {
-      return 1;
+      scheduledTimers.push(fn);
+      return scheduledTimers.length;
     },
     clearTimeout: () => {},
     setInterval: () => 1,
@@ -277,7 +279,7 @@ test("DOM runtime initialization and interactions run without exceptions", () =>
   vm.runInContext(appJs, sandbox);
 
   // Verify dynamic sections populated into DOM
-  assert.ok(elementsById.get("waysGrid").innerHTML.includes("CI/CD &amp; Cloud Infrastructure"));
+  assert.ok(elementsById.get("waysGrid").innerHTML.includes("CI/CD &amp; Cloud"));
   assert.ok(elementsById.get("projectGrid").innerHTML.includes("School Management System"));
   assert.ok(elementsById.get("projectGrid").innerHTML.includes("Java Board Game Application"));
   assert.ok(elementsById.get("educationList").innerHTML.includes("Master of Computer Applications"));
@@ -285,6 +287,11 @@ test("DOM runtime initialization and interactions run without exceptions", () =>
   assert.ok(elementsById.get("certGrid").innerHTML.includes("AWS Solutions Architect"));
   assert.ok(elementsById.get("contactList").innerHTML.includes("syedrayees1907@gmail.com"));
   assert.equal(elementsById.get("toolsCount").textContent, String(RESUME_DATA.marqueeTools.length));
+
+  // Verify simplified headings exist cleanly in HTML
+  for (const simpleHeading of [">Projects<", ">Experience<", ">Certifications<", ">Contact<", ">Skills<"]) {
+    assert.ok(indexHtml.includes(simpleHeading), `Expected simple heading ${simpleHeading} in index.html`);
+  }
 
   // Verify JD analysis click updates score & result
   const jdInput = elementsById.get("jdInput");
@@ -307,4 +314,94 @@ test("DOM runtime initialization and interactions run without exceptions", () =>
   assert.ok(elementsById.get("modalContent").innerHTML.includes("Syed Mohammad Rayees"));
   elementsById.get("modalClose").dispatchEvent({ type: "click" });
   assert.equal(elementsById.get("detailModal").classList.contains("open"), false);
+});
+
+test("Swarm auto-starts on mobile viewports as well as desktop", () => {
+  function runWithViewport(width, pointerMatches) {
+    const els = new Map();
+    const mk = (tag = "div", id = "") => {
+      const listeners = {};
+      const el = {
+        tagName: tag.toUpperCase(),
+        id,
+        innerHTML: "",
+        textContent: "",
+        value: "",
+        dataset: {},
+        children: [],
+        style: { setProperty: () => {} },
+        classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
+        setAttribute: () => {},
+        getAttribute: () => null,
+        removeAttribute: () => {},
+        addEventListener: (e, fn) => ((listeners[e] = listeners[e] || []).push(fn)),
+        removeEventListener: () => {},
+        appendChild: (c) => (el.children.push(c), c),
+        remove: () => {},
+        focus: () => {},
+        closest: () => null,
+        querySelector: () => mk("span"),
+        querySelectorAll: () => [],
+        getClientRects: () => [{ width: 80, height: 30 }],
+        getBoundingClientRect: () => ({ left: 10, top: 10, right: 90, bottom: 40, width: 80, height: 30 })
+      };
+      if (id) els.set(id, el);
+      return el;
+    };
+    for (const m of indexHtml.matchAll(/id="([^"]+)"/g)) mk("div", m[1]);
+    const timers = [];
+    const sess = new Map();
+    const sbox = {
+      console, Math, Date, RegExp, Set, Map, Array, Object, String, Number, Boolean, Promise, JSON, parseInt, parseFloat,
+      setTimeout: (fn) => (timers.push(fn), timers.length),
+      clearTimeout: () => {},
+      setInterval: () => 1,
+      clearInterval: () => {},
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      performance: { now: () => 1000 },
+      innerWidth: width,
+      innerHeight: 844,
+      scrollY: 0,
+      scrollTo: () => {},
+      scrollBy: () => {},
+      getComputedStyle: () => ({ borderRadius: "0px", fontSize: "16px" }),
+      matchMedia: (q) => ({ matches: q.includes("pointer: fine") ? pointerMatches : false }),
+      localStorage: { getItem: () => null, setItem: () => {} },
+      sessionStorage: {
+        getItem: (k) => sess.get(k) ?? null,
+        setItem: (k, v) => sess.set(k, String(v))
+      },
+      document: {
+        readyState: "complete",
+        documentElement: Object.assign(mk("html"), { scrollHeight: 3000 }),
+        body: mk("body"),
+        activeElement: mk("body"),
+        getElementById: (id) => els.get(id) || null,
+        querySelector: () => mk("a"),
+        querySelectorAll: () => [],
+        createElement: (t) => mk(t),
+        createElementNS: (_n, t) => mk(t),
+        createRange: () => ({ selectNodeContents: () => {}, getClientRects: () => [] }),
+        addEventListener: () => {}
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    };
+    sbox.window = sbox;
+    sbox.globalThis = sbox;
+    vm.createContext(sbox);
+    vm.runInContext(dataJs, sbox);
+    vm.runInContext(swarmJs, sbox);
+    vm.runInContext(appJs, sbox);
+    return { timers, sess };
+  }
+
+  const mobileRun = runWithViewport(390, false);
+  assert.equal(mobileRun.sess.get("rayees-portfolio-swarm-seen"), "1");
+  assert.ok(mobileRun.timers.length >= 1, "Expected Swarm start timer scheduled on mobile");
+
+  const desktopRun = runWithViewport(1440, true);
+  assert.equal(desktopRun.sess.get("rayees-portfolio-swarm-seen"), "1");
+  assert.ok(desktopRun.timers.length >= 1, "Expected Swarm start timer scheduled on desktop");
 });

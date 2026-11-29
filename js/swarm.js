@@ -458,7 +458,9 @@
             ph.style.width = w + "px";
             ph.style.height = h + "px";
             dim.textContent = Math.round(w) + " × " + Math.round(h);
-            dim.style.transform = "translate(" + (r.left + w + 10) + "px," + (r.top + h + 8) + "px)";
+            const dimX = Math.min(window.innerWidth - 94, Math.max(8, r.left + w + 8));
+            const dimY = Math.min(window.innerHeight - 54, Math.max(22, r.top + h + 8));
+            dim.style.transform = "translate(" + dimX + "px," + dimY + "px)";
           },
           id
         );
@@ -1050,7 +1052,7 @@
       phase = "build";
       bottomReachedAt = 0;
 
-      window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo(0, 0);
 
       rootOverlay = document.createElement("div");
       rootOverlay.id = "sw";
@@ -1076,7 +1078,7 @@
       const origin = logo ? rect(logo) : { left: window.innerWidth / 2 - 40, top: 20, width: 80, height: 32 };
       const ox = origin.left + Math.min(origin.width, 60) / 2 + 6;
       const oy = origin.top + origin.height / 2 + 24;
-      const count = window.innerWidth < 700 ? 5 : 8;
+      const count = window.innerWidth < 520 ? 4 : window.innerWidth < 900 ? 6 : 8;
 
       for (let i = 0; i < count; i++) {
         spawnAgent(i, ox, oy);

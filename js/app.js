@@ -1067,19 +1067,15 @@
       });
     }
 
-    // Auto-run Swarm once per desktop session when motion is enabled
+    // Auto-run Swarm once per session on both desktop and mobile when motion is enabled
     if (swarm && motionOn) {
-      const isDesktopFine =
-        typeof matchMedia !== "undefined" &&
-        matchMedia("(pointer: fine)").matches &&
-        window.innerWidth >= 900;
       let alreadySeen = false;
       try {
         alreadySeen = sessionStorage.getItem(DATA.storageKey + "-swarm-seen") === "1";
       } catch (_err) {
         alreadySeen = false;
       }
-      if (isDesktopFine && !alreadySeen) {
+      if (!alreadySeen) {
         try {
           sessionStorage.setItem(DATA.storageKey + "-swarm-seen", "1");
         } catch (_err) {
